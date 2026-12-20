@@ -57,6 +57,14 @@ curl -X POST http://127.0.0.1:8137/v1/voices \
 In the web UI, fill in the reference fields, type a name next to SAVE AS and
 press SAVE VOICE. It appears in the dropdown on every panel straight away.
 
+A designed voice is a new person every time it is generated, so one worth keeping
+has to be saved. On the **VOICE DESIGN** tab, generate until a take sounds right,
+type a name next to SAVE LAST TAKE AS and press SAVE VOICE. The take becomes the
+reference clip, its text the transcript and the voice description its
+description, so later requests clone that same person. A take stopped partway is
+not kept, and starting a new one forgets the last, so what gets saved is always
+the take that was just heard in full.
+
 Any of the three can attach a description at the same time, see
 [Descriptions and metadata](#descriptions-and-metadata).
 
