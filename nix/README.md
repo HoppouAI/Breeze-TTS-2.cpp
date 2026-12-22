@@ -79,8 +79,8 @@ nothing under the state dir is deleted by the service.
 
 ### Operational notes
 
-- **GPU machines** need `hardware.graphics.enable = true` so the Vulkan ICDs exist at
-  `/run/opengl-driver`; the unit sets `VK_ICD_FILENAMES` for both the 64 and 32 bit locations.
+- **GPU machines** need `hardware.graphics.enable = true`. The Vulkan loader finds the
+  driver manifests that NixOS exposes under `/run/opengl-driver`.
 - **Saved voices** (`.breeze` files in `<stateDir>/voices`) survive upgrades and reboots and are
   loaded automatically at startup — no extra setup for speak/listVoices clients.
 - **Model pins** live in `nix/module.nix` (`modelCatalog`). To re-pin after a Hub update, compare
