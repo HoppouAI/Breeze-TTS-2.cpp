@@ -233,11 +233,6 @@ in
 
 			path = [ pkgs.curl pkgs.coreutils ];
 
-			# Hardware-accelerated instances need the Vulkan ICDs nixos exposes at
-			# /run/opengl-driver once hardware graphics (hardware.graphics.* via the
-			# opengl option in older releases) is enabled.
-			environment.VK_ICD_FILENAMES =
-				"/run/opengl-driver/share/vulkan/icd.d:/run/opengl-driver-32/share/vulkan/icd.d";
 			# A system unit has no home, so without this the driver keeps no shader
 			# cache and every load recompiles the Vulkan pipelines: warm up takes
 			# about 17 s instead of 1 s on an RTX 4090, paid again on every reload
