@@ -43,9 +43,8 @@
           gguf
         ]);
 
-        # The ggml revision the project's submodule pins (checked at
-        # v0.22.0-1-g36da5713). Flakes cannot see submodule content, so the
-        # package fetches this exact commit itself.
+        # The flake source omits submodule contents. Fetch the exact revisions
+        # pinned by the project (ggml v0.22.0-1-g36da5713 and Shine).
         ggmlSrc = pkgs.fetchFromGitHub {
           owner = "ggml-org";
           repo = "ggml";
@@ -53,7 +52,13 @@
           hash = "sha256-D9D/attiTe9MFT3sHbwTzPni3LxEVVGYsgKCb7V7qtE=";
         };
 
-        # The main derivation. Builds against the pinned ggml.
+        shineSrc = pkgs.fetchFromGitHub {
+          owner = "toots";
+          repo = "shine";
+          rev = "ab5e3526b64af1a2eaa43aa6f441a7312e013519";
+          hash = "sha256-rlKWVgIl/WVIzwwMuPyWaiwvbpZi5HvKXU3S6qLoN3I=";
+        };
+
         mkBreezeTts = vulkan:
           pkgs.stdenv.mkDerivation {
             pname = "breeze-tts-2" + lib.optionalString (!vulkan) "-cpu";
@@ -61,11 +66,10 @@
             src = self;
 
             preConfigure = ''
-              # the git-archive/flake source carries the submodule as an
-              # empty directory; ln -sfn cannot replace a real directory (it
-              # nests the link inside it), so clear the stub first
-              rm -rf third_party/ggml
+              # Remove submodule directories before linking the pinned sources.
+              rm -rf third_party/ggml third_party/shine
               ln -sfn ${ggmlSrc} third_party/ggml
+              ln -sfn ${shineSrc} third_party/shine
               # a dirty worktree path input snapshots ignored directories too
               # (build/, models/, result); a stale CMakeCache.txt from the
               # tree's previous location would break configure
