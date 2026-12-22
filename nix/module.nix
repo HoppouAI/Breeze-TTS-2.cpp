@@ -117,7 +117,7 @@ in
 
 		package = lib.mkOption {
 			type = lib.types.package;
-			default = self.packages.${pkgs.system}.breeze-tts;
+			default = self.packages.${pkgs.stdenv.hostPlatform.system}.breeze-tts;
 			defaultText = "packages.<system>.breeze-tts";
 			description = "The breeze-tts-2.cpp derivation. Use the CPU only package with the cpuOnly option or pick packages.breeze-tts-cpu here.";
 		};
