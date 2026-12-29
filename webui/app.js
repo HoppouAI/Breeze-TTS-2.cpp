@@ -115,6 +115,48 @@ async function saveVoice(panel) {
   btn.disabled = false;
 }
 
+// the last finished voice design take, so a voice worth keeping can be saved for cloning
+let lastTake = null;
+function rememberTake(tabName, pcm, sr, text, f) {
+  if (tabName !== "design") return;
+  lastTake = { pcm: pcm.slice(), sr, text,
+               instruction: f.instruction ? (f.instruction.value || "").trim() : "" };
+}
+
+async function saveDesign(panel) {
+  const f = fields(panel);
+  const name = (f.save_name.value || "").trim();
+  if (!lastTake) { statusEl.textContent = "GENERATE A TAKE YOU LIKE FIRST"; return; }
+  if (!name) { statusEl.textContent = "NAME THE VOICE FIRST"; return; }
+  if (!/^[A-Za-z0-9_-]+$/.test(name)) {
+    statusEl.textContent = "NAME CAN ONLY USE LETTERS, DIGITS, DASH AND UNDERSCORE";
+    return;
+  }
+  const btn = panel.querySelector(".save-design");
+  btn.disabled = true;
+  statusEl.textContent = "SAVING VOICE ...";
+  try {
+    const form = new FormData();
+    form.append("name", name);
+    form.append("ref_audio", makeWav(lastTake.pcm.buffer, lastTake.sr), "design.wav");
+    form.append("ref_text", lastTake.text);
+    if (lastTake.instruction) form.append("description", lastTake.instruction);
+    const res = await fetch("/v1/voices", { method: "POST", body: form });
+    const body = await res.json();
+    if (!res.ok) {
+      statusEl.textContent = res.status === 409 ? "BUSY - TRY AGAIN IN A MOMENT"
+                                               : "ERROR: " + (body.error || res.status);
+    } else {
+      await loadVoices();
+      statusEl.textContent = "SAVED " + body.id + " - " + body.seconds.toFixed(2) + "s";
+      f.save_name.value = "";
+    }
+  } catch (e) {
+    statusEl.textContent = "ERROR: " + e.message;
+  }
+  btn.disabled = false;
+}
+
 function makeWav(pcm, sampleRate) {
   const dataLen = pcm.byteLength;
   const buf = new ArrayBuffer(44 + dataLen);
@@ -270,6 +312,7 @@ function wsGenerate(panel, tabName) {
   const lead = Number(bufferInput.value);
   const streaming = streamToggle.checked;
 
+  if (tabName === "design") lastTake = null;
   return resolveVoice(f).then(voice => new Promise(resolve => {
     const url = (location.protocol === "https:" ? "wss://" : "ws://") +
                 location.hostname + ":" + wsPort;
@@ -285,8 +328,10 @@ function wsGenerate(panel, tabName) {
 
     let sr = 24000;
     let p = null;
+    let finished = false;
     const done = () => {
       const pcm = p ? p.finish() : new Uint8Array(0);
+      if (pcm.length && finished) rememberTake(tabName, pcm, sr, text, f);
       if (pcm.length) {
         const url2 = URL.createObjectURL(makeWav(pcm.buffer, sr));
         player.src = url2;
@@ -329,6 +374,7 @@ function wsGenerate(panel, tabName) {
         statusEl.textContent = "STOPPED" + (p ? " - " + (p.samples / sr).toFixed(2) + "s" : "");
         done();
       } else if (m.type === "done") {
+        finished = true;
         const secs = p ? p.samples / sr : 0;
         done();
         statusEl.textContent = "DONE - " + secs.toFixed(2) + "s @ " + sr + "Hz";
@@ -352,6 +398,7 @@ async function generate(panel, tabName) {
   const text = (f.text.value || "").trim();
   if (!text) { statusEl.textContent = "TEXT IS REQUIRED"; return; }
 
+  if (tabName === "design") lastTake = null;
   const form = new FormData();
   form.append("text", text);
   form.append("seed", f.seed ? f.seed.value : "42");
@@ -387,6 +434,7 @@ async function generate(panel, tabName) {
                             })
       : await readBuffered(res, b => { statusEl.textContent = "GENERATING - " + (b / 2 / sr).toFixed(2) + "s"; });
 
+    rememberTake(tabName, pcm, sr, text, f);
     const url = URL.createObjectURL(makeWav(pcm.buffer, sr));
     player.src = url;
     download.href = url;
@@ -465,6 +513,8 @@ document.querySelectorAll(".panel").forEach(panel => {
   });
   const save = panel.querySelector(".save-voice");
   if (save) save.addEventListener("click", () => saveVoice(panel));
+  const saveD = panel.querySelector(".save-design");
+  if (saveD) saveD.addEventListener("click", () => saveDesign(panel));
   const sel = panel.querySelector("select[data-f=voice_id]");
   if (sel) sel.addEventListener("change", () => syncVoice(panel));
 });

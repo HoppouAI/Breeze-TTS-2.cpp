@@ -85,6 +85,8 @@ textarea:focus, input:focus, select:focus { outline: none; border-color: var(--a
 .saverow button:hover, .ghost:hover { color: var(--fg); border-color: var(--accent); }
 .saverow button:disabled, .ghost:disabled { opacity: 0.4; cursor: default; }
 .saverow label { margin-bottom: 0; }
+/* a save row under GENERATE (voice design) keeps the panel's 16px rhythm */
+.go + .saverow { margin: 16px 0 0; }
 
 .output.hide { display: none; }
 
