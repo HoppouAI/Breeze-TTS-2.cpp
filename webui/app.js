@@ -117,10 +117,9 @@ async function saveVoice(panel) {
 
 // the last finished voice design take, so a voice worth keeping can be saved for cloning
 let lastTake = null;
-function rememberTake(tabName, pcm, sr, text, f) {
+function rememberTake(tabName, pcm, sr, text, instruction) {
   if (tabName !== "design") return;
-  lastTake = { pcm: pcm.slice(), sr, text,
-               instruction: f.instruction ? (f.instruction.value || "").trim() : "" };
+  lastTake = { pcm: pcm.slice(), sr, text, instruction };
 }
 
 async function saveDesign(panel) {
@@ -313,6 +312,8 @@ function wsGenerate(panel, tabName) {
   const streaming = streamToggle.checked;
 
   if (tabName === "design") lastTake = null;
+  // read once up front, the box can be edited while the take is still generating
+  const instruction = f.instruction ? (f.instruction.value || "").trim() : "";
   return resolveVoice(f).then(voice => new Promise(resolve => {
     const url = (location.protocol === "https:" ? "wss://" : "ws://") +
                 location.hostname + ":" + wsPort;
@@ -331,7 +332,7 @@ function wsGenerate(panel, tabName) {
     let finished = false;
     const done = () => {
       const pcm = p ? p.finish() : new Uint8Array(0);
-      if (pcm.length && finished) rememberTake(tabName, pcm, sr, text, f);
+      if (pcm.length && finished) rememberTake(tabName, pcm, sr, text, instruction);
       if (pcm.length) {
         const url2 = URL.createObjectURL(makeWav(pcm.buffer, sr));
         player.src = url2;
@@ -360,8 +361,7 @@ function wsGenerate(panel, tabName) {
         sock.send(JSON.stringify({
           type: "start",
           voice_id: voice,
-          instruction: f.instruction ? (f.instruction.value || "Speak clearly and naturally.")
-                                     : "Speak clearly and naturally.",
+          instruction: instruction || "Speak clearly and naturally.",
           ref_text: f.ref_text ? f.ref_text.value || "" : "",
           cfg_scale: Number(f.cfg ? f.cfg.value : 1),
           seed: Number(f.seed ? f.seed.value : 42)
@@ -399,12 +399,12 @@ async function generate(panel, tabName) {
   if (!text) { statusEl.textContent = "TEXT IS REQUIRED"; return; }
 
   if (tabName === "design") lastTake = null;
+  const instruction = f.instruction ? (f.instruction.value || "").trim() : "";
   const form = new FormData();
   form.append("text", text);
   form.append("seed", f.seed ? f.seed.value : "42");
   form.append("cfg_scale", f.cfg ? f.cfg.value : "1.0");
-  form.append("instruction", f.instruction ? (f.instruction.value || "Speak clearly and naturally.")
-                                           : "Speak clearly and naturally.");
+  form.append("instruction", instruction || "Speak clearly and naturally.");
   if (f.ref_text) form.append("ref_text", f.ref_text.value || "");
   if (f.voice_id && f.voice_id.value) form.append("voice_id", f.voice_id.value);
   else if (f.ref_audio && f.ref_audio.files.length) form.append("ref_audio", f.ref_audio.files[0]);
@@ -434,7 +434,7 @@ async function generate(panel, tabName) {
                             })
       : await readBuffered(res, b => { statusEl.textContent = "GENERATING - " + (b / 2 / sr).toFixed(2) + "s"; });
 
-    rememberTake(tabName, pcm, sr, text, f);
+    rememberTake(tabName, pcm, sr, text, instruction);
     const url = URL.createObjectURL(makeWav(pcm.buffer, sr));
     player.src = url;
     download.href = url;
