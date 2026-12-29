@@ -168,9 +168,7 @@ voices persist across reboots, and the web UI is one option away:
 
 ```nix
 {
-  # NOTE: this will install Breeze-TTS-2 from the latest commit on the main branch
-  # If you would like to use a tagged version, use an input such as:
-  # inputs.breeze-tts.url = "github:HoppouAI/Breeze-TTS-2.cpp/v0.1.7
+  # follows the latest main, for a release use "github:HoppouAI/Breeze-TTS-2.cpp/v0.1.7"
   inputs.breeze-tts.url = "github:HoppouAI/Breeze-TTS-2.cpp";
   # ...
   modules = [
