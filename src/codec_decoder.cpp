@@ -103,7 +103,9 @@ static ggml_tensor * convtr1d_stream(ggml_context * ctx, Graph & g, VocoderStrea
             ggml_tensor * seg = ggml_cont(ctx, ggml_view_2d(ctx, r, block, L, r->nb[1], (size_t) (j * block) * r->nb[0]));
             // pad flat, cuda pad makes ne1 a grid dim and those stop at 65535
             seg = ggml_reshape_1d(ctx, seg, block * L);
-            if (n_seg > 1) seg = ggml_pad_ext(ctx, seg, j * (int) block, (n_seg - 1 - j) * (int) block, 0, 0, 0, 0, 0, 0);
+            // metal only pads at the end, so pad there and roll into place
+            if (n_seg > 1) seg = ggml_pad_ext(ctx, seg, 0, (n_seg - 1) * (int) block, 0, 0, 0, 0, 0, 0);
+            if (j > 0) seg = ggml_roll(ctx, seg, j * (int) block, 0, 0, 0);
             y = y ? ggml_add(ctx, y, seg) : seg;
         }
         y = ggml_cont(ctx, ggml_transpose(ctx, ggml_reshape_2d(ctx, y, C_out, T)));
